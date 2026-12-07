@@ -149,7 +149,8 @@ main#list{padding-bottom:100px}
     <div class="opts"><button class="chip" id="eAll">Todo dia</button><button class="chip" id="eWeek">Seg a sex</button><button class="chip" id="eWkd">Fim de semana</button></div>
     <input type="time" class="inp" id="eTime2" aria-label="Hora"><p class="hint" id="eCronNote"></p></div>
   </div>
-  <div class="sec"><h3>Como o Claude avisa</h3>
+  <div class="sec"><h3>Como você é avisado</h3>
+   <button class="sw" id="eLocal" role="switch" aria-checked="false"><span>Notificação deste app<small>Aparece direto no celular, na hora da tarefa</small></span><i class="tg"></i></button>
    <button class="sw" id="ePush" role="switch" aria-checked="false"><span>Push no app do Claude</span><i class="tg"></i></button>
    <button class="sw" id="eEmail" role="switch" aria-checked="false"><span>E-mail</span><i class="tg"></i></button>
    <button class="sw" id="eOn" role="switch" aria-checked="true"><span>Tarefa ativa<small>Se desligada, fica salva mas não roda</small></span><i class="tg"></i></button>
@@ -173,7 +174,12 @@ try{filter=localStorage.getItem('f')||'ativas'}catch(e){}
 let NS={enabled:false,lead:0,mode:'all',silent:false,onlyRecurring:false,overrides:{}},NST={notif:true,exact:true};
 try{NS=Object.assign(NS,JSON.parse(App.notifSettings()))}catch(e){}
 try{NST=JSON.parse(App.notifStatus())}catch(e){}
-const alerts=t=>NS.enabled&&!isOff(t)&&(!NS.onlyRecurring||isRec(t))&&(t.id in NS.overrides?NS.overrides[t.id]:NS.mode!=='chosen');
+const alerts=t=>NS.enabled&&!isOff(t)&&(t.id in NS.overrides?NS.overrides[t.id]:(!NS.onlyRecurring||isRec(t))&&NS.mode!=='chosen');
+const alertDefault=rec=>NS.enabled&&NS.mode!=='chosen'&&(!NS.onlyRecurring||rec);
+function setLocal(id,on,rec){
+  if(on&&!NS.enabled){NS.enabled=true;NS.mode='chosen'}
+  if(on===alertDefault(rec))delete NS.overrides[id];else NS.overrides[id]=on;
+  saveNS();if(on&&!NST.notif)App.askNotif()}
 function saveNS(){try{App.setNotifSettings(JSON.stringify(NS))}catch(e){}renderN();if(all.length)render()}
 function renderN(){
   const set=(id,v)=>$(id).setAttribute('aria-checked',String(!!v));
@@ -223,7 +229,7 @@ function scrollToCard(){const el=focusEl&&document.querySelector(`.card[data-id=
   const h=document.querySelector('body>header').offsetHeight;scrollTo(0,el.getBoundingClientRect().top+scrollY-h-12)}
 window.openEditor=function(t){
   const now=new Date(Date.now()+3600e3);now.setMinutes(0);
-  ed={id:null,kind:'alarm',when:'once',days:new Set([1,2,3,4,5]),push:true,email:true,on:true,locked:false,orig:'',cron:'',cronDirty:true,delArm:false};
+  ed={id:null,kind:'alarm',when:'once',days:new Set([1,2,3,4,5]),push:true,email:true,local:alertDefault(false),on:true,locked:false,orig:'',cron:'',cronDirty:true,delArm:false};
   $('eName').value='';$('eMsg').value='⏰ ';$('ePrompt').value='';$('eDate').value=localDate(now);$('eTime1').value=$('eTime2').value=localTime(now);
   $('eTitle').textContent='Nova tarefa';$('eDel').hidden=true;
   if(t){
@@ -231,6 +237,7 @@ window.openEditor=function(t){
     const p=promptOf(t);ed.orig=p;const m=p.match(ALARM_RE);
     if(m){ed.kind='alarm';$('eMsg').value=m[1]}else{ed.kind='free';$('ePrompt').value=p}
     const ch=(t.notifications&&t.notifications.channel)||{};ed.push=!!ch.push;ed.email=!!ch.email;ed.on=!!t.enabled;
+    ed.local=t.id in NS.overrides?!!NS.overrides[t.id]:alertDefault(!!t.cron_expression);
     ed.locked=!!(t.persistent_session_id||t.bound_device);
     if(t.cron_expression){ed.when='repeat';ed.cron=t.cron_expression;ed.cronDirty=false;
       const c=t.cron_expression.match(/^(?:CRON_TZ=\S+\s+)?(\d+)\s+(\d+)\s+\*\s+\*\s+(\S+)$/);const dd=c&&expandDays(c[3]);
@@ -240,7 +247,7 @@ window.openEditor=function(t){
   $('eErr').hidden=true;renderE();$('ep').classList.add('open');$('ep').querySelector('main').scrollTop=0};
 function renderE(){
   const set=(id,v)=>$(id).setAttribute('aria-checked',String(!!v));
-  set('ePush',ed.push);set('eEmail',ed.email);set('eOn',ed.on);
+  set('eLocal',ed.local);set('ePush',ed.push);set('eEmail',ed.email);set('eOn',ed.on);
   for(const b of $('eKind').children)b.setAttribute('aria-pressed',String(b.dataset.v===ed.kind));
   for(const b of $('eWhen').children)b.setAttribute('aria-pressed',String(b.dataset.v===ed.when));
   for(const b of $('eDays').children)b.setAttribute('aria-pressed',String(ed.days.has(+b.dataset.day)));
@@ -277,6 +284,7 @@ async function saveE(){
       const nb={name:body.name,prompt,notifications:body.notifications};
       if(ed.when==='once')nb.run_once_at=body.run_once_at;else nb.cron_expression=body.cron_expression;
       r=await api('POST','/cowork/scheduled_tasks',nb);
+      if(r.status>=200&&r.status<300){try{const j=JSON.parse(r.body);ed.newId=(j.trigger||j).id}catch(e){}}
       if(r.status>=200&&r.status<300&&!ed.on){
         let nid=null;try{const j=JSON.parse(r.body);nid=(j.trigger||j).id}catch(e){}
         if(nid){const u=await api('POST','/v1/code/triggers/'+encodeURIComponent(nid),{enabled:false});if(u.status<200||u.status>299)return err('Criada, mas não consegui desligá-la: '+errText(u))}}
@@ -290,6 +298,7 @@ async function saveE(){
         ue.data.message={role:'user',content:prompt};ue.data.uuid=uuid();body.job_config=jc}
       r=await api('POST','/v1/code/triggers/'+encodeURIComponent(ed.id),body)}
     if(r.status<200||r.status>299)return err(errText(r));
+    const tid=ed.id||ed.newId;if(tid)setLocal(tid,ed.local,ed.when==='repeat');
     $('ep').classList.remove('open');App.refresh();
   }finally{$('ep').classList.remove('busy');$('eSave').textContent='Salvar'}}
 async function delE(){
@@ -459,6 +468,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='eDel'){delE()}
   else if(b.id==='ePush'){ed.push=!ed.push;renderE()}
   else if(b.id==='eEmail'){ed.email=!ed.email;renderE()}
+  else if(b.id==='eLocal'){ed.local=!ed.local;renderE()}
   else if(b.id==='eOn'){ed.on=!ed.on;renderE()}
   else if(b.parentElement&&b.parentElement.id==='eKind'){ed.kind=b.dataset.v;renderE()}
   else if(b.parentElement&&b.parentElement.id==='eWhen'){ed.when=b.dataset.v;renderE()}
@@ -475,8 +485,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='askN'){App.askNotif()}
   else if(b.id==='askE'){App.askExact()}
   else if(b.id==='testN'){App.testNotif()}
-  else if(b.dataset.bell){const t=all.find(x=>x.id===b.dataset.bell);const now=alerts(t);const dflt=NS.mode!=='chosen';
-    if(!now===dflt)delete NS.overrides[t.id];else NS.overrides[t.id]=!now;saveNS()}
+  else if(b.dataset.bell){const t=all.find(x=>x.id===b.dataset.bell);setLocal(t.id,!alerts(t),isRec(t))}
   else if(b.id==='out'){try{localStorage.removeItem('cache')}catch(e){}App.logout()}
 });
 $('eTime2').addEventListener('input',()=>{ed.cronDirty=true;renderE()});

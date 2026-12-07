@@ -99,9 +99,9 @@ object Notifier {
     // ---------- quais avisos e quando ----------
     private fun isOn(s: JSONObject, t: JSONObject): Boolean {
         if (!t.optBoolean("enabled")) return false
-        if (s.optBoolean("onlyRecurring") && t.optString("cron").isEmpty()) return false
         val ov = s.optJSONObject("overrides")
         if (ov != null && ov.has(t.optString("id"))) return ov.optBoolean(t.optString("id"))
+        if (s.optBoolean("onlyRecurring") && t.optString("cron").isEmpty()) return false
         return s.optString("mode") != "chosen"
     }
 

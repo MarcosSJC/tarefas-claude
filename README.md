@@ -4,7 +4,7 @@ App Android que lista, cria e edita as tarefas agendadas do Claude (claude.ai/co
 
 - Login: tela do próprio claude.ai dentro do app; a sessão fica salva.
 - Lista com filtros (Ativas, Recorrentes, Únicas, Pausadas, Todas), busca e detalhes de cada tarefa.
-- Criar e editar: nome, aviso com texto ou instrução livre, uma vez (data e hora) ou repetir (dias da semana e horário), push e/ou e-mail, ativa ou pausada. Também Pausar/Ativar, Rodar agora e Excluir.
+- Criar e editar: nome, aviso com texto ou instrução livre, uma vez (data e hora) ou repetir (dias da semana e horário), como avisar (notificação deste app no celular, push do app do Claude e/ou e-mail), ativa ou pausada. Também Pausar/Ativar, Rodar agora e Excluir.
 - Lembretes ligados a uma conversa do Claude no PC: dá para mudar nome, horário e ligar/desligar; o texto não.
 - Notificações no celular no horário das tarefas (ou com antecedência), para todas ou só as escolhidas, com som ou silenciosas.
 - Sincroniza sozinho a cada 3 horas, mesmo com o app fechado.
