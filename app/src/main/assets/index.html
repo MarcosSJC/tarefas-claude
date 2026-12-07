@@ -316,7 +316,7 @@ async function runNow(id,btn){
   runArm=null;btn.textContent='…';btn.disabled=true;
   const r=await api('POST','/v1/code/triggers/'+encodeURIComponent(id)+'/run',{});
   btn.disabled=false;btn.textContent=r.status>=200&&r.status<300?'Disparada ✓':'Erro';if(r.status<200||r.status>299)btn.title=errText(r)}
-const FILTERS=[['ativas','Ativas'],['rec','Recorrentes'],['uni','Únicas'],['off','Pausadas / encerradas'],['todas','Todas']];
+const FILTERS=[['todas','Todas'],['ativas','Ativas'],['rec','Recorrentes'],['uni','Únicas'],['off','Pausadas / encerradas']];
 
 const DOW=['dom','seg','ter','qua','qui','sex','sáb'],MON=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const pad=n=>String(n).padStart(2,'0');
@@ -378,8 +378,11 @@ function render(){
   $('sub').textContent=`${counts.ativas} ativas de ${all.length}`+(fetchedAt?` · atualizado ${ago(fetchedAt)}`:'');
   if(!items.length){$('list').innerHTML=`<div class="state"><h3>Nada aqui</h3>${q?'Nenhuma tarefa corresponde à busca.':'Nenhuma tarefa neste filtro.'}</div>`;return}
   const on=items.filter(t=>!isOff(t)).sort((a,b)=>new Date(a.next_run_at||0)-new Date(b.next_run_at||0));
-  const off=items.filter(isOff).sort((a,b)=>new Date(b.updated_at||0)-new Date(a.updated_at||0));
+  const lastT=t=>new Date(lastAt(t)||t.updated_at||0).getTime();
+  const offAll=items.filter(isOff).sort((a,b)=>lastT(b)-lastT(a));
+  const today=dayKey(new Date()),ranToday=offAll.filter(t=>lastAt(t)&&dayKey(new Date(lastAt(t)))===today),off=offAll.filter(t=>!ranToday.includes(t));
   let html='',cur=null,groups={};
+  if(ranToday.length)html+=`<h2><span>Já rodaram hoje</span><span>${ranToday.length}</span></h2>`+ranToday.map(card).join('');
   for(const t of on){const d=t.next_run_at?new Date(t.next_run_at):null;const k=d?dayKey(d):'sem';(groups[k]=groups[k]||{d,items:[]}).items.push(t)}
   for(const k of Object.keys(groups)){const g=groups[k];html+=`<h2><span>${esc(g.d?dayLabel(g.d):'Sem próxima execução')}</span><span>${g.items.length}</span></h2>`+g.items.map(card).join('')}
   if(off.length)html+=`<h2><span>Pausadas / encerradas</span><span>${off.length}</span></h2>`+off.map(card).join('');
