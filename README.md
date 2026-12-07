@@ -8,6 +8,7 @@ App Android que lista, cria e edita as tarefas agendadas do Claude (claude.ai/co
 - Lembretes ligados a uma conversa do Claude no PC: dá para mudar nome, horário e ligar/desligar; o texto não.
 - Notificações no celular no horário das tarefas (ou com antecedência), para todas ou só as escolhidas, com som ou silenciosas.
 - Sincroniza sozinho a cada 3 horas, mesmo com o app fechado.
+- Tema: menu ⋮ → Tema (Automático, que segue o modo noturno do celular; Escuro; Claro). Vale para o app e o widget.
 - Widget "Claude": lista rolável das próximas tarefas por dia, com as que já rodaram hoje (e ainda não foram apagadas) no topo; horário laranja = repete, escuro = uma vez, cinza = já rodou. Tocar abre a tarefa no app; "↻" atualiza; "+" cria uma nova. Para adicionar: menu ⋮ → Adicionar widget.
 
 ## Compilar

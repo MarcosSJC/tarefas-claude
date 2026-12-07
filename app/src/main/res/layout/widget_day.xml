@@ -2,5 +2,5 @@
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/day" android:layout_width="match_parent" android:layout_height="wrap_content"
     android:paddingStart="6dp" android:paddingTop="6dp" android:paddingBottom="5dp"
-    android:textColor="#C8643B" android:textSize="12sp" android:textStyle="bold"
+    android:textColor="@color/w_day" android:textSize="12sp" android:textStyle="bold"
     android:letterSpacing="0.06" android:textAllCaps="true" />

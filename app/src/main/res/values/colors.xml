@@ -2,4 +2,9 @@
 <resources>
     <color name="bg">#F7F4EE</color>
     <color name="brand">#C8643B</color>
+    <color name="w_ink">#1D1B18</color>
+    <color name="w_mute">#6F685E</color>
+    <color name="w_kind">#8A8177</color>
+    <color name="w_btn_ink">#3D3833</color>
+    <color name="w_day">#C8643B</color>
 </resources>

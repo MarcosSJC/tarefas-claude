@@ -50,6 +50,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        applyBars()
         val root = FrameLayout(this)
         ui = WebView(this)
         auth = WebView(this)
@@ -205,6 +206,13 @@ class MainActivity : Activity() {
                 .replace("__BODY__", if (body.isNullOrEmpty()) "undefined" else JSONObject.quote(body))
             auth.evaluateJavascript(js, null)
         }
+        @JavascriptInterface fun themeMode(): String = Theme.mode(this@MainActivity)
+        @JavascriptInterface fun sysDark(): Boolean = Theme.systemDark(this@MainActivity)
+        @JavascriptInterface fun setTheme(m: String) = main.post {
+            Theme.setMode(this@MainActivity, m)
+            applyBars()
+            TaskWidget.updateAll(this@MainActivity)
+        }
         @JavascriptInterface fun widgetChanged() = main.post { TaskWidget.updateAll(this@MainActivity) }
         @JavascriptInterface fun pinWidget(): Boolean {
             val m = android.appwidget.AppWidgetManager.getInstance(this@MainActivity)
@@ -280,6 +288,28 @@ class MainActivity : Activity() {
             if (uiReady) ui.evaluateJavascript("window.openEditor && openEditor()", null) else pendingNew = true
         }
         intent.getStringExtra(EXTRA_TASK)?.let { if (uiReady) focusTask(it) else pendingTask = it }
+    }
+
+    /** Barra de navegação e fundo da janela acompanham o tema (claro/escuro). */
+    @Suppress("DEPRECATION")
+    private fun applyBars() {
+        val dark = Theme.isDark(this)
+        val bg = if (dark) 0xFF171512.toInt() else 0xFFF7F4EE.toInt()
+        window.navigationBarColor = bg
+        window.decorView.setBackgroundColor(bg)
+        if (android.os.Build.VERSION.SDK_INT >= 27) {
+            window.navigationBarDividerColor = if (dark) 0x1FFFFFFF else 0x1F000000
+            val f = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            val d = window.decorView
+            d.systemUiVisibility = if (dark) d.systemUiVisibility and f.inv() else d.systemUiVisibility or f
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyBars()
+        if (uiReady) ui.evaluateJavascript("window.applyTheme && applyTheme()", null)
+        TaskWidget.updateAll(this)
     }
 
     override fun onResume() {

@@ -66,6 +66,17 @@ class TaskWidget : AppWidgetProvider() {
                 v.setOnClickPendingIntent(R.id.empty, open)
                 v.setOnClickPendingIntent(R.id.add, add)
                 v.setOnClickPendingIntent(R.id.refresh, refresh)
+                Theme.forced(c)?.let { dark ->
+                    // tema forçado no app; no automático o próprio Android escolhe (recursos -night)
+                    v.setInt(R.id.root, "setBackgroundResource", if (dark) R.drawable.widget_bg_d else R.drawable.widget_bg_l)
+                    v.setInt(R.id.refresh, "setBackgroundResource", if (dark) R.drawable.widget_btn_d else R.drawable.widget_btn_l)
+                    val ink = if (dark) 0xFFF1ECE4.toInt() else 0xFF1D1B18.toInt()
+                    val mute = if (dark) 0xFFA69E92.toInt() else 0xFF6F685E.toInt()
+                    v.setTextColor(R.id.title, ink)
+                    v.setTextColor(R.id.upd, mute)
+                    v.setTextColor(R.id.empty, mute)
+                    v.setTextColor(R.id.refresh, if (dark) 0xFFF1ECE4.toInt() else 0xFF3D3833.toInt())
+                }
                 v.setScrollPosition(R.id.list, 0) // volta ao topo, onde ficam as que já rodaram
                 m.updateAppWidget(id, v)
             }
@@ -90,7 +101,10 @@ class TaskWidgetService : RemoteViewsService() {
 
         override fun onCreate() {}
         override fun onDestroy() {}
+        private var forced: Boolean? = null
+
         override fun onDataSetChanged() {
+            forced = Theme.forced(c)
             val today = LocalDate.now(zone)
             val out = ArrayList<Row>()
             var last: LocalDate? = null
@@ -123,15 +137,28 @@ class TaskWidgetService : RemoteViewsService() {
 
         override fun getViewAt(p: Int): RemoteViews {
             return when (val r = rows.getOrNull(p)) {
-                is Row.Day -> RemoteViews(c.packageName, R.layout.widget_day).apply { setTextViewText(R.id.day, r.label) }
+                is Row.Day -> RemoteViews(c.packageName, R.layout.widget_day).apply {
+                    setTextViewText(R.id.day, r.label)
+                    forced?.let { setTextColor(R.id.day, if (it) 0xFFE08A62.toInt() else 0xFFC8643B.toInt()) }
+                }
                 is Row.Task -> RemoteViews(c.packageName, R.layout.widget_item).apply {
                     val rec = r.t.cron.isNotEmpty()
-                    setInt(R.id.card, "setBackgroundResource", if (r.alt) R.drawable.widget_row_b else R.drawable.widget_row_a)
-                    setInt(R.id.time, "setBackgroundResource", when {
-                        r.done -> R.drawable.widget_pill_done
-                        rec -> R.drawable.widget_pill
-                        else -> R.drawable.widget_pill_b
+                    val f = forced
+                    setInt(R.id.card, "setBackgroundResource", when {
+                        f == null -> if (r.alt) R.drawable.widget_row_b else R.drawable.widget_row_a
+                        f -> if (r.alt) R.drawable.widget_row_b_d else R.drawable.widget_row_a_d
+                        else -> if (r.alt) R.drawable.widget_row_b_l else R.drawable.widget_row_a_l
                     })
+                    setInt(R.id.time, "setBackgroundResource", when {
+                        rec && !r.done -> R.drawable.widget_pill
+                        f == null -> if (r.done) R.drawable.widget_pill_done else R.drawable.widget_pill_b
+                        f -> if (r.done) R.drawable.widget_pill_done_d else R.drawable.widget_pill_b_d
+                        else -> if (r.done) R.drawable.widget_pill_done_l else R.drawable.widget_pill_b_l
+                    })
+                    if (f != null) {
+                        setTextColor(R.id.name, if (f) 0xFFF1ECE4.toInt() else 0xFF1D1B18.toInt())
+                        setTextColor(R.id.kind, if (f) 0xFF9C9488.toInt() else 0xFF8A8177.toInt())
+                    }
                     setTextViewText(R.id.time, r.t.at.atZone(zone).format(hm))
                     setTextViewText(R.id.name, r.t.name.ifBlank { "(sem nome)" })
                     setTextViewText(R.id.kind, when {

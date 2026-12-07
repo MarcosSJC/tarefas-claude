@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tarefas Claude</title>
 <style>
+html{background:light-dark(#f7f4ee,#171512)}
 [hidden]{display:none!important}
 :root{color-scheme:light dark;
  --bg:light-dark(#f7f4ee,#171512);--card:light-dark(#fff,#221f1b);--ink:light-dark(#1d1b18,#f1ece4);
@@ -108,7 +109,7 @@ main#list{padding-bottom:100px}
  </div>
  <div class="sub" id="sub">Conectando ao claude.ai…</div>
  <input class="search" id="q" type="search" placeholder="Buscar por nome ou texto" autocomplete="off">
- <div class="menu" id="menu"><button id="openN">Notificações</button><button id="pinW">Adicionar widget</button><button id="out">Sair da conta</button></div>
+ <div class="menu" id="menu"><button id="openN">Notificações</button><button id="themeB">Tema: Automático</button><button id="pinW">Adicionar widget</button><button id="out">Sair da conta</button></div>
 </header>
 <div class="chips" id="chips"></div>
 <section class="panel" id="np" aria-label="Notificações">
@@ -169,6 +170,14 @@ main#list{padding-bottom:100px}
 {
 const $=s=>document.getElementById(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const THEME_NAMES={auto:'Automático',dark:'Escuro',light:'Claro'};
+let curTheme='auto';try{curTheme=App.themeMode()}catch(e){}
+window.applyTheme=function(m){
+  if(m)curTheme=m;else m=curTheme;
+  let dark=m==='dark';if(m==='auto'){try{dark=App.sysDark()}catch(e){dark=matchMedia('(prefers-color-scheme: dark)').matches}}
+  document.documentElement.style.colorScheme=dark?'dark':'light';
+  const b=document.getElementById('themeB');if(b)b.textContent='Tema: '+THEME_NAMES[m]};
+applyTheme();
 let all=[],filter='ativas',query='',fetchedAt=null,opened=new Set();
 try{filter=localStorage.getItem('f')||'ativas'}catch(e){}
 let NS={enabled:false,lead:0,mode:'all',silent:false,onlyRecurring:false,overrides:{}},NST={notif:true,exact:true};
@@ -479,6 +488,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='eAll'){ed.days=new Set([0,1,2,3,4,5,6]);ed.cronDirty=true;renderE()}
   else if(b.id==='eWeek'){ed.days=new Set([1,2,3,4,5]);ed.cronDirty=true;renderE()}
   else if(b.id==='eWkd'){ed.days=new Set([0,6]);ed.cronDirty=true;renderE()}
+  else if(b.id==='themeB'){const order=['auto','dark','light'];const n=order[(order.indexOf(curTheme)+1)%3];try{App.setTheme(n)}catch(e){}applyTheme(n)}
   else if(b.id==='pinW'){$('menu').classList.remove('open');if(!App.pinWidget())alert('Seu launcher não aceita adicionar por aqui. Segure numa área vazia da tela inicial > Widgets > Tarefas Claude.')}
   else if(b.id==='openN'){renderN();$('np').classList.add('open');$('np').querySelector('main').scrollTop=0}
   else if(b.id==='closeN'){$('np').classList.remove('open')}
