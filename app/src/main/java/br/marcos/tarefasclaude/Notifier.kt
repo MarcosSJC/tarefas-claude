@@ -128,16 +128,13 @@ object Notifier {
 
     fun syncedAt(c: Context) = prefs(c).getLong("syncedAt", 0)
 
-    /** Tarefas desligadas/encerradas que rodaram hoje (ainda não apagadas), da mais recente para a mais antiga. */
+    /** Tarefas desligadas/encerradas que já rodaram e ainda não foram apagadas, da mais recente para a mais antiga. */
     fun ranToday(c: Context): List<Next> {
-        val zone = java.time.ZoneId.systemDefault()
-        val today = java.time.LocalDate.now(zone)
         return tasks(c).filter { !it.optBoolean("enabled") }
             .mapNotNull { t ->
                 val at = t.optString("last").takeIf { it.isNotEmpty() }?.let { runCatching { Instant.parse(it) }.getOrNull() }
                     ?: return@mapNotNull null
-                if (at.atZone(zone).toLocalDate() != today) null
-                else Next(t.optString("id"), t.optString("name"), at, t.optString("cron"))
+                Next(t.optString("id"), t.optString("name"), at, t.optString("cron"))
             }
             .sortedByDescending { it.at }
     }

@@ -380,12 +380,12 @@ function render(){
   const on=items.filter(t=>!isOff(t)).sort((a,b)=>new Date(a.next_run_at||0)-new Date(b.next_run_at||0));
   const lastT=t=>new Date(lastAt(t)||t.updated_at||0).getTime();
   const offAll=items.filter(isOff).sort((a,b)=>lastT(b)-lastT(a));
-  const today=dayKey(new Date()),ranToday=offAll.filter(t=>lastAt(t)&&dayKey(new Date(lastAt(t)))===today),off=offAll.filter(t=>!ranToday.includes(t));
+  const ran=offAll.filter(t=>lastAt(t)),off=offAll.filter(t=>!lastAt(t));
   let html='',cur=null,groups={};
-  if(ranToday.length)html+=`<h2><span>Já rodaram hoje</span><span>${ranToday.length}</span></h2>`+ranToday.map(card).join('');
+  if(ran.length)html+=`<h2><span>Já rodaram · não apagadas</span><span>${ran.length}</span></h2>`+ran.map(card).join('');
   for(const t of on){const d=t.next_run_at?new Date(t.next_run_at):null;const k=d?dayKey(d):'sem';(groups[k]=groups[k]||{d,items:[]}).items.push(t)}
   for(const k of Object.keys(groups)){const g=groups[k];html+=`<h2><span>${esc(g.d?dayLabel(g.d):'Sem próxima execução')}</span><span>${g.items.length}</span></h2>`+g.items.map(card).join('')}
-  if(off.length)html+=`<h2><span>Pausadas / encerradas</span><span>${off.length}</span></h2>`+off.map(card).join('');
+  if(off.length)html+=`<h2><span>Pausadas / nunca rodaram</span><span>${off.length}</span></h2>`+off.map(card).join('');
   $('list').innerHTML=html}
 
 function card(t){

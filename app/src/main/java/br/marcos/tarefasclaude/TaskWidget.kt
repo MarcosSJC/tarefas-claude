@@ -66,6 +66,7 @@ class TaskWidget : AppWidgetProvider() {
                 v.setOnClickPendingIntent(R.id.empty, open)
                 v.setOnClickPendingIntent(R.id.add, add)
                 v.setOnClickPendingIntent(R.id.refresh, refresh)
+                v.setScrollPosition(R.id.list, 0) // volta ao topo, onde ficam as que já rodaram
                 m.updateAppWidget(id, v)
             }
             @Suppress("DEPRECATION") m.notifyAppWidgetViewDataChanged(ids, R.id.list)
@@ -96,7 +97,7 @@ class TaskWidgetService : RemoteViewsService() {
             var i = 0
             val ran = Notifier.ranToday(c)
             if (ran.isNotEmpty()) {
-                out += Row.Day("Já rodaram hoje")
+                out += Row.Day("Já rodaram · não apagadas")
                 ran.forEachIndexed { k, t -> out += Row.Task(t, k % 2 == 1, done = true) }
             }
             for (t in Notifier.nextRuns(c, 60)) {
@@ -134,7 +135,7 @@ class TaskWidgetService : RemoteViewsService() {
                     setTextViewText(R.id.time, r.t.at.atZone(zone).format(hm))
                     setTextViewText(R.id.name, r.t.name.ifBlank { "(sem nome)" })
                     setTextViewText(R.id.kind, when {
-                        r.done -> "✓ Já rodou · não apagada"
+                        r.done -> "✓ Rodou " + r.t.at.atZone(zone).format(DateTimeFormatter.ofPattern("dd/MM"))
                         rec -> "↻ " + describe(r.t.cron)
                         else -> "• Uma vez"
                     })
