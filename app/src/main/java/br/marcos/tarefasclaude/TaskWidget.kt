@@ -20,8 +20,13 @@ import java.util.Locale
 class TaskWidget : AppWidgetProvider() {
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = updateAll(c)
 
+    override fun onReceive(c: Context, i: Intent) {
+        if (i.action == ACTION_REFRESH) Notifier.refreshNow(c) else super.onReceive(c, i)
+    }
+
     companion object {
         private val hm = DateTimeFormatter.ofPattern("HH:mm")
+        const val ACTION_REFRESH = "br.marcos.tarefasclaude.WIDGET_REFRESH"
 
         fun updateAll(c: Context) {
             val m = AppWidgetManager.getInstance(c)
@@ -32,7 +37,8 @@ class TaskWidget : AppWidgetProvider() {
             val count = Notifier.nextRuns(c, 200).size
             val sub = buildString {
                 append(if (count == 1) "1 tarefa agendada" else "$count tarefas agendadas")
-                if (synced > 0) append(" · ").append(Instant.ofEpochMilli(synced).atZone(zone).format(hm))
+                if (Notifier.isRefreshing(c)) append(" · atualizando…")
+                else if (synced > 0) append(" · ").append(Instant.ofEpochMilli(synced).atZone(zone).format(hm))
             }
             val open = PendingIntent.getActivity(c, 10, Intent(c, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -40,6 +46,8 @@ class TaskWidget : AppWidgetProvider() {
             val add = PendingIntent.getActivity(c, 11, Intent(c, MainActivity::class.java)
                 .setAction(MainActivity.ACTION_NEW)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val refresh = PendingIntent.getBroadcast(c, 13, Intent(c, TaskWidget::class.java).setAction(ACTION_REFRESH),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             // Modelo dos toques nos itens: cada item completa com o id da tarefa.
             val item = PendingIntent.getActivity(c, 12, Intent(c, MainActivity::class.java)
@@ -57,6 +65,7 @@ class TaskWidget : AppWidgetProvider() {
                 v.setOnClickPendingIntent(R.id.head, open)
                 v.setOnClickPendingIntent(R.id.empty, open)
                 v.setOnClickPendingIntent(R.id.add, add)
+                v.setOnClickPendingIntent(R.id.refresh, refresh)
                 m.updateAppWidget(id, v)
             }
             @Suppress("DEPRECATION") m.notifyAppWidgetViewDataChanged(ids, R.id.list)
@@ -71,7 +80,7 @@ class TaskWidgetService : RemoteViewsService() {
     private class Factory(val c: Context) : RemoteViewsFactory {
         private sealed class Row {
             class Day(val label: String) : Row()
-            class Task(val t: Notifier.Next, val alt: Boolean) : Row()
+            class Task(val t: Notifier.Next, val alt: Boolean, val done: Boolean = false) : Row()
         }
         private var rows: List<Row> = emptyList()
         private val zone get() = ZoneId.systemDefault()
@@ -85,6 +94,11 @@ class TaskWidgetService : RemoteViewsService() {
             val out = ArrayList<Row>()
             var last: LocalDate? = null
             var i = 0
+            val ran = Notifier.ranToday(c)
+            if (ran.isNotEmpty()) {
+                out += Row.Day("Já rodaram hoje")
+                ran.forEachIndexed { k, t -> out += Row.Task(t, k % 2 == 1, done = true) }
+            }
             for (t in Notifier.nextRuns(c, 60)) {
                 val d = t.at.atZone(zone).toLocalDate()
                 if (d != last) {
@@ -112,10 +126,18 @@ class TaskWidgetService : RemoteViewsService() {
                 is Row.Task -> RemoteViews(c.packageName, R.layout.widget_item).apply {
                     val rec = r.t.cron.isNotEmpty()
                     setInt(R.id.card, "setBackgroundResource", if (r.alt) R.drawable.widget_row_b else R.drawable.widget_row_a)
-                    setInt(R.id.time, "setBackgroundResource", if (rec) R.drawable.widget_pill else R.drawable.widget_pill_b)
+                    setInt(R.id.time, "setBackgroundResource", when {
+                        r.done -> R.drawable.widget_pill_done
+                        rec -> R.drawable.widget_pill
+                        else -> R.drawable.widget_pill_b
+                    })
                     setTextViewText(R.id.time, r.t.at.atZone(zone).format(hm))
                     setTextViewText(R.id.name, r.t.name.ifBlank { "(sem nome)" })
-                    setTextViewText(R.id.kind, if (rec) "↻ " + describe(r.t.cron) else "• Uma vez")
+                    setTextViewText(R.id.kind, when {
+                        r.done -> "✓ Já rodou · não apagada"
+                        rec -> "↻ " + describe(r.t.cron)
+                        else -> "• Uma vez"
+                    })
                     setOnClickFillInIntent(R.id.card, Intent().putExtra(MainActivity.EXTRA_TASK, r.t.id))
                 }
                 null -> RemoteViews(c.packageName, R.layout.widget_day)

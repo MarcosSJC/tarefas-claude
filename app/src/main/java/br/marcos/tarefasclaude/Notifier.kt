@@ -72,7 +72,9 @@ object Notifier {
                 .put("cron", t.optString("cron_expression"))
                 .put("next", t.optString("next_run_at"))
                 .put("enabled", t.optBoolean("enabled", true) && t.optString("ended_reason").isEmpty() && t.optString("suspension_reason").isEmpty())
-                .put("msg", messageFrom(prompt)))
+                .put("msg", messageFrom(prompt))
+                .put("last", t.optJSONObject("last_run")?.optString("fired_at").orEmpty()
+                    .ifEmpty { t.optString("last_fired_at").takeIf { it != "null" }.orEmpty() }))
         }
         prefs(c).edit()
             .putString("tasks", slim.toString())
@@ -125,6 +127,34 @@ object Notifier {
     }
 
     fun syncedAt(c: Context) = prefs(c).getLong("syncedAt", 0)
+
+    /** Tarefas desligadas/encerradas que rodaram hoje (ainda não apagadas), da mais recente para a mais antiga. */
+    fun ranToday(c: Context): List<Next> {
+        val zone = java.time.ZoneId.systemDefault()
+        val today = java.time.LocalDate.now(zone)
+        return tasks(c).filter { !it.optBoolean("enabled") }
+            .mapNotNull { t ->
+                val at = t.optString("last").takeIf { it.isNotEmpty() }?.let { runCatching { Instant.parse(it) }.getOrNull() }
+                    ?: return@mapNotNull null
+                if (at.atZone(zone).toLocalDate() != today) null
+                else Next(t.optString("id"), t.optString("name"), at, t.optString("cron"))
+            }
+            .sortedByDescending { it.at }
+    }
+
+    /** Pede uma atualização já (botão do widget). */
+    fun refreshNow(c: Context) {
+        prefs(c).edit().putLong("refreshing", System.currentTimeMillis()).apply()
+        val js = c.getSystemService(android.app.job.JobScheduler::class.java)
+        js.schedule(android.app.job.JobInfo.Builder(SyncJob.ID_NOW, android.content.ComponentName(c, SyncJob::class.java))
+            .setOverrideDeadline(0)
+            .build())
+        runCatching { TaskWidget.updateAll(c) }
+    }
+
+    fun isRefreshing(c: Context) = System.currentTimeMillis() - prefs(c).getLong("refreshing", 0) < 120_000
+
+    fun refreshDone(c: Context) = prefs(c).edit().remove("refreshing").apply()
 
     data class Upcoming(val id: String, val name: String, val msg: String, val runAt: Instant, val notifyAt: Instant)
 

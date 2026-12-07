@@ -16,7 +16,7 @@ import org.json.JSONObject
  * sessão do app: abre o claude.ai e roda a mesma busca da tela principal.
  */
 class SyncJob : JobService() {
-    companion object { const val ID = 4243 }
+    companion object { const val ID = 4243; const val ID_NOW = 4244 }
 
     private val main = Handler(Looper.getMainLooper())
     private var web: WebView? = null
@@ -60,6 +60,7 @@ class SyncJob : JobService() {
         done = true
         web?.run { stopLoading(); destroy() }
         web = null
+        Notifier.refreshDone(applicationContext)
         Notifier.reschedule(applicationContext)
         jobFinished(params, false)
     }

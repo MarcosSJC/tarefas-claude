@@ -16,6 +16,10 @@
             <TextView android:id="@+id/upd" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="Tarefas agendadas" android:textColor="#6F685E" android:textSize="12sp" android:maxLines="1" />
         </LinearLayout>
+        <TextView android:id="@+id/refresh" android:layout_width="36dp" android:layout_height="36dp"
+            android:background="@drawable/widget_btn" android:gravity="center" android:layout_marginEnd="8dp"
+            android:text="↻" android:textColor="#3D3833" android:textSize="20sp" android:includeFontPadding="false"
+            android:contentDescription="Atualizar" />
         <TextView android:id="@+id/add" android:layout_width="36dp" android:layout_height="36dp"
             android:background="@drawable/widget_add" android:gravity="center"
             android:text="+" android:textColor="#FFFFFF" android:textSize="22sp" android:includeFontPadding="false"
