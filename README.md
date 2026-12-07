@@ -1,0 +1,27 @@
+# Tarefas Claude
+
+App Android que lista, cria e edita as tarefas agendadas do Claude (claude.ai/code/scheduled).
+
+- Login: tela do próprio claude.ai dentro do app; a sessão fica salva.
+- Lista com filtros (Ativas, Recorrentes, Únicas, Pausadas, Todas), busca e detalhes de cada tarefa.
+- Criar e editar: nome, aviso com texto ou instrução livre, uma vez (data e hora) ou repetir (dias da semana e horário), push e/ou e-mail, ativa ou pausada. Também Pausar/Ativar, Rodar agora e Excluir.
+- Lembretes ligados a uma conversa do Claude no PC: dá para mudar nome, horário e ligar/desligar; o texto não.
+- Notificações no celular no horário das tarefas (ou com antecedência), para todas ou só as escolhidas, com som ou silenciosas.
+- Sincroniza sozinho a cada 3 horas, mesmo com o app fechado.
+- Widget "Claude": lista rolável das próximas tarefas por dia; horário laranja = repete, escuro = uma vez. Tocar abre a tarefa no app; "+" cria uma nova. Para adicionar: menu ⋮ → Adicionar widget.
+
+## Compilar
+
+Requer o Android SDK (caminho em `local.properties`) e JDK 17.
+
+```
+gradlew assembleDebug
+```
+
+O APK sai em `app/build/outputs/apk/debug/app-debug.apk`; uma cópia fica em `TarefasClaude.apk` na raiz.
+
+## Estrutura
+
+- `app/src/main/assets/index.html` — telas do app (lista, editor, notificações).
+- `app/src/main/java/br/marcos/tarefasclaude/` — `MainActivity` (WebViews e login), `Notifier` (alarmes e notificações), `SyncJob` (sincronização em segundo plano), `TaskWidget` (widget).
+- `app/src/main/res/` — ícones, cores, layouts do widget.
