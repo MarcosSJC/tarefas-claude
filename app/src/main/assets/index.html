@@ -262,9 +262,13 @@ async function saveE(){
   try{
     let r;
     if(!ed.id){
-      body.persist_session=false;
-      body.job_config={ccr:{environment_id:ENV(),events:[{data:{type:'user',uuid:uuid(),parent_tool_use_id:null,isSynthetic:true,message:{role:'user',content:prompt}}}],session_context:{model:MODEL()}}};
-      r=await api('POST','/v1/code/triggers',body);
+      // Criação pelo mesmo caminho do Claude (o /v1/code/triggers recusa criar com o login do site).
+      const nb={name:body.name,prompt,notifications:body.notifications};
+      if(ed.when==='once')nb.run_once_at=body.run_once_at;else nb.cron_expression=body.cron_expression;
+      r=await api('POST','/cowork/scheduled_tasks',nb);
+      if(r.status>=200&&r.status<300&&!ed.on){
+        let nid=null;try{const j=JSON.parse(r.body);nid=(j.trigger||j).id}catch(e){}
+        if(nid){const u=await api('POST','/v1/code/triggers/'+encodeURIComponent(nid),{enabled:false});if(u.status<200||u.status>299)return err('Criada, mas não consegui desligá-la: '+errText(u))}}
     }else{
       if(!ed.locked&&prompt!==ed.orig){
         const g=await api('GET','/v1/code/triggers/'+encodeURIComponent(ed.id));

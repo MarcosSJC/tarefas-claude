@@ -189,7 +189,7 @@ class MainActivity : Activity() {
         /** Chamada à API de tarefas do claude.ai, feita dentro da página (mesma sessão). */
         @JavascriptInterface fun api(id: String, method: String, path: String, body: String?) = main.post {
             val m = method.uppercase()
-            if (!path.startsWith("/v1/code/triggers") || m !in setOf("GET", "POST", "DELETE")) {
+            if (!(path.startsWith("/v1/code/triggers") || path == "/cowork/scheduled_tasks") || m !in setOf("GET", "POST", "DELETE")) {
                 ui.evaluateJavascript("window.onApi && onApi(${JSONObject.quote(id)}, ${JSONObject.quote("{\"status\":0,\"body\":\"caminho recusado\"}")})", null)
                 return@post
             }
@@ -320,7 +320,8 @@ private val API_JS = """
   try {
     const ck = document.cookie.match(/(?:^|; )lastActiveOrg=([^;]+)/);
     const org = ck ? decodeURIComponent(ck[1]) : __ORG__;
-    const r = await fetch(__PATH__, { method: __M__, credentials: 'include', body: __BODY__,
+    const path = __PATH__.startsWith('/cowork/') ? '/api/organizations/' + encodeURIComponent(org) + __PATH__ : __PATH__;
+    const r = await fetch(path, { method: __M__, credentials: 'include', body: __BODY__,
       headers: { 'anthropic-version': '2023-06-01', 'anthropic-beta': 'ccr-triggers-2026-01-30', 'x-organization-uuid': org, 'content-type': 'application/json' } });
     Bridge.api(id, JSON.stringify({ status: r.status, body: await r.text() }));
   } catch (e) { Bridge.api(id, JSON.stringify({ status: 0, body: String(e) })); }
