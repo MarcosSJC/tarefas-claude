@@ -294,7 +294,7 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun applyBars() {
         val dark = Theme.isDark(this)
-        val bg = if (dark) 0xFF171512.toInt() else 0xFFF7F4EE.toInt()
+        val bg = if (dark) 0xFF24211D.toInt() else 0xFFF7F4EE.toInt()
         window.navigationBarColor = bg
         window.decorView.setBackgroundColor(bg)
         if (android.os.Build.VERSION.SDK_INT >= 27) {
