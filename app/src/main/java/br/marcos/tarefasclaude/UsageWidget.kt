@@ -40,6 +40,13 @@ object Usage {
     data class Limit(val label: String, val percent: Double, val severity: String, val resetsAt: Instant?, val windowSec: Long)
 
     fun plan(c: Context) = prefs(c).getString("plan", "") ?: ""
+
+    /** Para a tela de uso do app: o JSON do claude.ai, o plano e quando foi lido. */
+    fun json(c: Context): String = JSONObject()
+        .put("usage", runCatching { JSONObject(prefs(c).getString("usage", "") ?: "") }.getOrNull() ?: JSONObject.NULL)
+        .put("plan", plan(c))
+        .put("at", updatedAt(c))
+        .toString()
     fun updatedAt(c: Context) = prefs(c).getLong("at", 0)
 
     fun limits(c: Context): List<Limit> {

@@ -206,6 +206,10 @@ class MainActivity : Activity() {
                 .replace("__BODY__", if (body.isNullOrEmpty()) "undefined" else JSONObject.quote(body))
             auth.evaluateJavascript(js, null)
         }
+        @JavascriptInterface fun usage(): String = Usage.json(this@MainActivity)
+        @JavascriptInterface fun openUsage() = main.post {
+            runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$BASE/settings/usage"))) }
+        }
         @JavascriptInterface fun themeMode(): String = Theme.mode(this@MainActivity)
         @JavascriptInterface fun sysDark(): Boolean = Theme.systemDark(this@MainActivity)
         @JavascriptInterface fun setTheme(m: String) = main.post {
@@ -297,15 +301,17 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun applyBars() {
         val dark = Theme.isDark(this)
-        val bg = if (dark) 0xFF24211D.toInt() else 0xFFF7F4EE.toInt()
+        val bg = if (dark) 0xFF121617.toInt() else 0xFFF6F1EA.toInt()
         window.navigationBarColor = bg
+        window.statusBarColor = if (dark) 0xFF1A1918.toInt() else 0xFFF7EBE3.toInt()
         window.decorView.setBackgroundColor(bg)
+        val d = window.decorView
+        var f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
         if (android.os.Build.VERSION.SDK_INT >= 27) {
-            window.navigationBarDividerColor = if (dark) 0x1FFFFFFF else 0x1F000000
-            val f = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-            val d = window.decorView
-            d.systemUiVisibility = if (dark) d.systemUiVisibility and f.inv() else d.systemUiVisibility or f
+            window.navigationBarDividerColor = 0
+            f = f or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         }
+        d.systemUiVisibility = if (dark) d.systemUiVisibility and f.inv() else d.systemUiVisibility or f
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
