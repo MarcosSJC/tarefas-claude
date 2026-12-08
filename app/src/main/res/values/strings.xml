@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="usage_desc">Uso do Claude: sessão de 5 horas e limites semanais</string>
     <string name="widget_desc">Próximas tarefas agendadas do Claude</string>
 </resources>

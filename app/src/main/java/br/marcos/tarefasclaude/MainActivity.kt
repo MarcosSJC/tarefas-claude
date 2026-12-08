@@ -212,12 +212,15 @@ class MainActivity : Activity() {
             Theme.setMode(this@MainActivity, m)
             applyBars()
             TaskWidget.updateAll(this@MainActivity)
+            UsageWidget.updateAll(this@MainActivity)
         }
         @JavascriptInterface fun widgetChanged() = main.post { TaskWidget.updateAll(this@MainActivity) }
-        @JavascriptInterface fun pinWidget(): Boolean {
+        @JavascriptInterface fun pinWidget(): Boolean = pin(TaskWidget::class.java)
+        @JavascriptInterface fun pinUsageWidget(): Boolean = pin(UsageWidget::class.java)
+        private fun pin(cls: Class<*>): Boolean {
             val m = android.appwidget.AppWidgetManager.getInstance(this@MainActivity)
             if (!m.isRequestPinAppWidgetSupported) return false
-            main.post { m.requestPinAppWidget(android.content.ComponentName(this@MainActivity, TaskWidget::class.java), null, null) }
+            main.post { m.requestPinAppWidget(android.content.ComponentName(this@MainActivity, cls), null, null) }
             return true
         }
         @JavascriptInterface fun notifSettings(): String = Notifier.settings(this@MainActivity).toString()
@@ -310,6 +313,7 @@ class MainActivity : Activity() {
         applyBars()
         if (uiReady) ui.evaluateJavascript("window.applyTheme && applyTheme()", null)
         TaskWidget.updateAll(this)
+        UsageWidget.updateAll(this)
     }
 
     override fun onResume() {
@@ -395,7 +399,17 @@ internal val FETCH_JS = """
           if (added === 0) { if (param === 'cursor') { param = 'after_id'; continue; } break; }
           cursor = next;
         }
-        if (ok) return send({ ok: true, org, fetchedAt: new Date().toISOString(), data: [...seen.values()] });
+        if (ok) {
+          // uso do Claude (sessão de 5 h e semanal), para o widget de uso
+          let usage = null, plan = null;
+          try {
+            const ur = await fetch('/api/organizations/' + encodeURIComponent(org) + '/usage', { credentials: 'include' });
+            if (ur.ok) usage = await ur.json();
+            const og = (orgs || []).find((o) => o && o.uuid === org) || {};
+            plan = { caps: og.capabilities || [], tier: og.rate_limit_tier || '' };
+          } catch (e) {}
+          return send({ ok: true, org, fetchedAt: new Date().toISOString(), data: [...seen.values()], usage, plan });
+        }
       }
     }
     send({ error: lastErr || 'Falha desconhecida' });

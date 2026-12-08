@@ -31,6 +31,7 @@ object Notifier {
     private const val CH_SILENT = "tarefas_silencio"
     const val ACTION_FIRE = "br.marcos.tarefasclaude.FIRE"
     private const val SYNC_EVERY_MS = 3L * 60 * 60 * 1000
+    private const val USAGE_EVERY_MS = 30L * 60 * 1000
 
     // ---------- opções ----------
     fun defaults() = JSONObject()
@@ -81,6 +82,11 @@ object Notifier {
             .putString("org", r.optString("org"))
             .putLong("syncedAt", System.currentTimeMillis())
             .apply()
+        r.optJSONObject("usage")?.let { u ->
+            val p = r.optJSONObject("plan")
+            val caps = p?.optJSONArray("caps")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+            Usage.save(c, u, Usage.planName(caps, p?.optString("tier").orEmpty()))
+        }
         reschedule(c)
     }
 
@@ -147,6 +153,7 @@ object Notifier {
             .setOverrideDeadline(0)
             .build())
         runCatching { TaskWidget.updateAll(c) }
+        runCatching { UsageWidget.updateAll(c) }
     }
 
     fun isRefreshing(c: Context) = System.currentTimeMillis() - prefs(c).getLong("refreshing", 0) < 120_000
@@ -203,15 +210,20 @@ object Notifier {
         }
         scheduleSync(c)
         runCatching { TaskWidget.updateAll(c) }
+        runCatching { UsageWidget.updateAll(c) }
     }
 
     private fun scheduleSync(c: Context) {
         val js = c.getSystemService(android.app.job.JobScheduler::class.java)
         js.cancel(4242) // versão anterior exigia rede "validada"
-        if (!settings(c).optBoolean("enabled")) { js.cancel(SyncJob.ID); return }
-        if (js.getPendingJob(SyncJob.ID) != null) return
+        val usage = runCatching { UsageWidget.hasAny(c) }.getOrDefault(false)
+        if (!settings(c).optBoolean("enabled") && !usage) { js.cancel(SyncJob.ID); return }
+        // com o widget de uso na tela, atualiza a cada 30 min; senão, a cada 3 h
+        val every = if (usage) USAGE_EVERY_MS else SYNC_EVERY_MS
+        val cur = js.getPendingJob(SyncJob.ID)
+        if (cur != null && cur.intervalMillis == every) return
         js.schedule(android.app.job.JobInfo.Builder(SyncJob.ID, android.content.ComponentName(c, SyncJob::class.java))
-            .setPeriodic(SYNC_EVERY_MS)
+            .setPeriodic(every)
             .setPersisted(true)
             .build())
     }

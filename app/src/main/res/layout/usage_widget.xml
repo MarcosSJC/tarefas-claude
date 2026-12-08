@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/uroot" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/usage_bg_d"
+    android:paddingStart="10dp" android:paddingEnd="12dp" android:paddingTop="10dp" android:paddingBottom="10dp">
+    <FrameLayout android:id="@+id/uhead" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingBottom="6dp">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:layout_width="20dp" android:layout_height="20dp"
+                android:src="@drawable/ic_claude" android:contentDescription="Claude" />
+            <TextView android:id="@+id/uname" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="10dp" android:text="Claude" android:textColor="#F3F4F6"
+                android:textSize="18sp" android:textStyle="bold" android:includeFontPadding="false" />
+            <TextView android:id="@+id/uplan" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="10dp" android:background="@drawable/usage_pill"
+                android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
+                android:textColor="#E07A5F" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:visibility="gone" />
+        </LinearLayout>
+        <TextView android:id="@+id/uupd" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical" android:textColor="#6B7280" android:textSize="11sp"
+            android:maxLines="1" android:padding="4dp" />
+    </FrameLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+            android:orientation="horizontal">
+            <LinearLayout android:id="@+id/c1" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_horizontal">
+                <ImageView android:id="@+id/r1" android:layout_width="match_parent" android:layout_height="0dp"
+                    android:layout_weight="1" android:scaleType="fitCenter" android:contentDescription="Uso" />
+                <TextView android:id="@+id/l1" style="@style/UsageLabel" />
+                <TextView android:id="@+id/s1" style="@style/UsageReset" />
+                <TextView android:id="@+id/p1" style="@style/UsagePace" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/c2" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_horizontal">
+                <ImageView android:id="@+id/r2" android:layout_width="match_parent" android:layout_height="0dp"
+                    android:layout_weight="1" android:scaleType="fitCenter" android:contentDescription="Uso" />
+                <TextView android:id="@+id/l2" style="@style/UsageLabel" />
+                <TextView android:id="@+id/s2" style="@style/UsageReset" />
+                <TextView android:id="@+id/p2" style="@style/UsagePace" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/c3" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_horizontal">
+                <ImageView android:id="@+id/r3" android:layout_width="match_parent" android:layout_height="0dp"
+                    android:layout_weight="1" android:scaleType="fitCenter" android:contentDescription="Uso" />
+                <TextView android:id="@+id/l3" style="@style/UsageLabel" />
+                <TextView android:id="@+id/s3" style="@style/UsageReset" />
+                <TextView android:id="@+id/p3" style="@style/UsagePace" />
+            </LinearLayout>
+        </LinearLayout>
+        <TextView android:id="@+id/uempty" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:gravity="center" android:textSize="14sp" android:textColor="#9CA3AF"
+            android:text="Abra o app para carregar o uso." />
+    </FrameLayout>
+</LinearLayout>
