@@ -1,8 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- clock face -->
-    <path android:fillColor="#FFFFFF" android:pathData="M54,30a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z"/>
-    <path android:fillColor="#C8643B" android:pathData="M54,35a19,19 0,1 1,0 38a19,19 0,1 1,0 -38z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M52,40h4v15.2l9.4,5.4 -2,3.5 -11.4,-6.6z"/>
+    <!-- trilho -->
+    <path android:pathData="M54,33a21,21 0,1 1,0 42a21,21 0,1 1,0 -42" android:strokeColor="#1AFFFFFF" android:strokeWidth="5.5"/>
+    <!-- brilho do anel -->
+    <path android:pathData="M54,33A21,21 0,1 1,33 54" android:strokeColor="#22E07A52" android:strokeWidth="12" android:strokeLineCap="round"/>
+    <path android:pathData="M54,33A21,21 0,1 1,33 54" android:strokeColor="#38E07A52" android:strokeWidth="9" android:strokeLineCap="round"/>
+    <!-- anel -->
+    <path android:pathData="M54,33A21,21 0,1 1,33 54" android:strokeWidth="5.5" android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="33" android:startY="33" android:endX="75" android:endY="75">
+                <item android:offset="0" android:color="#FFFFB48F"/>
+                <item android:offset="1" android:color="#FFD9623B"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- ponteiros -->
+    <path android:pathData="M54,43V54L61.5,58.5" android:strokeColor="#FFFFFFFF" android:strokeWidth="3.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M54,51.4a2.6,2.6 0,1 1,0 5.2a2.6,2.6 0,1 1,0 -5.2z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M33,50.6a3.4,3.4 0,1 1,0 6.8a3.4,3.4 0,1 1,0 -6.8z"/>
 </vector>
