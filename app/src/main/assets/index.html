@@ -431,8 +431,10 @@ async function saveE(){
 async function delE(){
   if(!ed.delArm){ed.delArm=true;renderE();return}
   $('ep').classList.add('busy');
-  try{const r=await api('DELETE','/v1/code/triggers/'+encodeURIComponent(ed.id));
-    if(r.status<200||r.status>299){$('eErr').textContent=errText(r);$('eErr').hidden=false;ed.delArm=false;renderE();return}
+  try{const t=all.find(x=>x.id===ed.id);
+    const r=t&&t._sumiu?{status:204}:await api('DELETE','/v1/code/triggers/'+encodeURIComponent(ed.id));
+    if(r.status===404||r.status>=200&&r.status<300)App.forget(ed.id);
+    if((r.status<200||r.status>299)&&r.status!==404){$('eErr').textContent=errText(r);$('eErr').hidden=false;ed.delArm=false;renderE();return}
     $('ep').classList.remove('open');App.refresh()}finally{$('ep').classList.remove('busy')}}
 async function togglePause(id,btn){const t=all.find(x=>x.id===id);if(!t)return;btn.textContent='…';btn.disabled=true;
   const r=await api('POST','/v1/code/triggers/'+encodeURIComponent(id),{enabled:!t.enabled});
@@ -530,6 +532,7 @@ function card(t){
   if(t.ended_reason)tags.push(`<span class="tag off">${esc(ER[String(t.ended_reason).toUpperCase().replace(/^.*?(RUN_ONCE_FIRED|MOVED_TO_PROJECT)$/,'$1')]||'encerrada')}</span>`);
   else if(!t.enabled)tags.push('<span class="tag off">pausada</span>');
   if(t.suspension_reason)tags.push(`<span class="tag off">suspensa</span>`);
+  if(t._sumiu)tags.push('<span class="tag off">guardada no app</span>');
   if(n.push)tags.push('<span class="tag">push</span>');if(n.email)tags.push('<span class="tag">e-mail</span>');
   if(t.persistent_session_id)tags.push('<span class="tag">conversa</span>');
   if(t.bound_device)tags.push(`<span class="tag">${esc(t.bound_device.display_name||'PC')}</span>`);
@@ -603,8 +606,9 @@ async function deleteSel(){
   if(!delArmSel){delArmSel=true;updSel();setTimeout(()=>{if(delArmSel){delArmSel=false;updSel()}},5000);return}
   const ids=[...picked];let ok=0,fail=0;$('selDel').disabled=true;$('selX').disabled=true;
   for(const id of ids){$('selN').textContent=`Excluindo ${ok+fail+1} de ${ids.length}…`;
-    const r=await api('DELETE','/v1/code/triggers/'+encodeURIComponent(id));
-    if(r.status>=200&&r.status<300){ok++;all=all.filter(x=>x.id!==id)}else fail++}
+    const t=all.find(x=>x.id===id);
+    const r=t&&t._sumiu?{status:204}:await api('DELETE','/v1/code/triggers/'+encodeURIComponent(id));
+    if(r.status>=200&&r.status<300||r.status===404){ok++;App.forget(id);all=all.filter(x=>x.id!==id)}else fail++}
   $('selX').disabled=false;exitSel();render();App.refresh();
   if(fail)alert(`${ok} excluída(s). ${fail} não puderam ser excluídas; tente de novo.`)}
 document.addEventListener('touchstart',e=>{const r=e.target.closest('.row');if(!r||selMode)return;lpFired=false;const t=e.touches[0];lpXY=[t.clientX,t.clientY];

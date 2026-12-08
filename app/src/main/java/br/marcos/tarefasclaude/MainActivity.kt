@@ -159,7 +159,8 @@ class MainActivity : Activity() {
         if (uiReady) ui.evaluateJavascript("window.onNeedLogin && onNeedLogin()", null)
     }
 
-    private fun deliver(json: String) {
+    private fun deliver(raw: String) {
+        val json = Notifier.withArchive(this, raw)
         last = json
         runCatching { Notifier.saveTasks(this, json) }
         if (!uiReady) return
@@ -206,6 +207,7 @@ class MainActivity : Activity() {
                 .replace("__BODY__", if (body.isNullOrEmpty()) "undefined" else JSONObject.quote(body))
             auth.evaluateJavascript(js, null)
         }
+        @JavascriptInterface fun forget(id: String) = Notifier.forget(this@MainActivity, id)
         @JavascriptInterface fun usage(): String = Usage.json(this@MainActivity)
         @JavascriptInterface fun openUsage() = main.post {
             runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$BASE/settings/usage"))) }

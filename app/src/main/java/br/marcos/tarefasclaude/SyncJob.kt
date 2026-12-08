@@ -34,7 +34,7 @@ class SyncJob : JobService() {
             w.addJavascriptInterface(object {
                 @JavascriptInterface fun result(json: String) = main.post {
                     val ok = runCatching { JSONObject(json).optBoolean("ok") }.getOrDefault(false)
-                    if (ok) runCatching { Notifier.saveTasks(applicationContext, json) }
+                    if (ok) runCatching { Notifier.saveTasks(applicationContext, Notifier.withArchive(applicationContext, json)) }
                     finish(params)
                 }
             }, "Bridge")

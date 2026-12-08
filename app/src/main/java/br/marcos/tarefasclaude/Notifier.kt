@@ -59,6 +59,54 @@ object Notifier {
 
     // ---------- tarefas ----------
     /** Recebe o resultado do fetch (o mesmo JSON entregue à interface) e guarda o essencial. */
+    /**
+     * Arquivo local das tarefas que já rodaram: o claude.ai às vezes some com elas da lista
+     * (ou as reaproveita). Ficam guardadas aqui até o usuário apagar pelo app.
+     */
+    fun withArchive(c: Context, resultJson: String): String = runCatching {
+        val r = JSONObject(resultJson)
+        if (!r.optBoolean("ok")) return resultJson
+        val data = r.optJSONArray("data") ?: return resultJson
+        val arch = runCatching { JSONObject(prefs(c).getString("arquivo", "{}")) }.getOrDefault(JSONObject())
+        val ids = HashSet<String>()
+        for (i in 0 until data.length()) {
+            val t = data.optJSONObject(i) ?: continue
+            val id = t.optString("id"); ids.add(id)
+            if (ranAndOff(t)) arch.put(id, slimCopy(t)) else arch.remove(id)
+        }
+        for (id in arch.keys().asSequence().toList()) {
+            if (id !in ids) data.put(JSONObject(arch.getJSONObject(id).toString()).put("_sumiu", true))
+        }
+        prefs(c).edit().putString("arquivo", arch.toString()).apply()
+        r.toString()
+    }.getOrDefault(resultJson)
+
+    fun forget(c: Context, id: String) {
+        val arch = runCatching { JSONObject(prefs(c).getString("arquivo", "{}")) }.getOrDefault(JSONObject())
+        arch.remove(id)
+        prefs(c).edit().putString("arquivo", arch.toString()).apply()
+    }
+
+    private fun lastOf(t: JSONObject): String = t.optJSONObject("last_run")?.optString("fired_at").orEmpty()
+        .ifEmpty { t.optString("last_fired_at").takeIf { it != "null" }.orEmpty() }
+
+    private fun ranAndOff(t: JSONObject): Boolean {
+        if (lastOf(t).isEmpty()) return false
+        if (!t.optBoolean("enabled", true) || t.optString("ended_reason").isNotEmpty()) return true
+        val once = t.optString("run_once_at").takeIf { it.isNotEmpty() && it != "null" } ?: return false
+        if (t.optString("cron_expression").isNotEmpty()) return false
+        val at = runCatching { Instant.parse(t.optString("next_run_at").takeIf { it.isNotEmpty() && it != "null" } ?: once) }.getOrNull() ?: return false
+        return at.toEpochMilli() < System.currentTimeMillis() - 60_000
+    }
+
+    private fun slimCopy(t: JSONObject): JSONObject {
+        val o = JSONObject(t.toString())
+        for (k in listOf("job_config", "session_request", "mcp_connections")) o.remove(k)
+        o.optJSONObject("derived_state")?.let { o.put("derived_state", JSONObject().put("prompt", it.optString("prompt"))) }
+        if (o.optBoolean("enabled", true) && o.optString("ended_reason").isEmpty()) o.put("enabled", false)
+        return o
+    }
+
     fun saveTasks(c: Context, resultJson: String) {
         val r = JSONObject(resultJson)
         if (!r.optBoolean("ok")) return
