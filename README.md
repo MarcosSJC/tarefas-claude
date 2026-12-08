@@ -10,7 +10,7 @@ App Android que lista, cria e edita as tarefas agendadas do Claude (claude.ai/co
 - Sincroniza sozinho a cada 3 horas, mesmo com o app fechado.
 - Tema: menu ⋮ → Tema (Automático, que segue o modo noturno do celular; Escuro; Claro). Vale para o app e o widget.
 - Widget "Claude": lista rolável das próximas tarefas por dia, com as que já rodaram hoje (e ainda não foram apagadas) no topo; horário laranja = repete, escuro = uma vez, cinza = já rodou. Tocar abre a tarefa no app; "↻" atualiza; "+" cria uma nova. Para adicionar: menu ⋮ → Adicionar widget.
-- Widget "Uso do Claude": anéis da sessão de 5 horas, do limite semanal e do semanal por modelo, com o plano, o horário em que cada um reinicia e o ritmo de uso (visual inspirado no PhoneBox). Atualiza a cada 30 min; tocar no horário atualiza na hora; tocar no widget abre a página de uso do claude.ai. Para adicionar: menu ⋮ → Adicionar widget de uso.
+- Widget "Uso do Claude": anéis da sessão de 5 horas, do limite semanal e do semanal por modelo, com o plano, o horário em que cada um reinicia e o ritmo de uso (visual inspirado no PhoneBox). Atualiza a cada 30 min; tocar no horário atualiza na hora; tocar no widget abre o app. Para adicionar: menu ⋮ → Adicionar widget de uso.
 
 ## Compilar
 
