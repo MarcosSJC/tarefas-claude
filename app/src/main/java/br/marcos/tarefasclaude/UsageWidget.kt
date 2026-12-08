@@ -173,9 +173,8 @@ class UsageWidget : AppWidgetProvider() {
             val muted = if (dark) 0xFF9CA3AF.toInt() else 0xFF6F685E.toInt()
             val dim = if (dark) 0xFF6B7280.toInt() else 0xFF8A8177.toInt()
 
-            // abre o próprio app (Tarefas Claude), não o app oficial do Claude
             val open = PendingIntent.getActivity(c, 20,
-                Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                Intent(Intent.ACTION_VIEW, Uri.parse("${MainActivity.BASE}/settings/usage")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val refresh = PendingIntent.getBroadcast(c, 21, Intent(c, UsageWidget::class.java).setAction(ACTION_REFRESH),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
