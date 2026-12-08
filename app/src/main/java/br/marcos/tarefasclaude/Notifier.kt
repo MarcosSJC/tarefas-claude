@@ -68,23 +68,38 @@ object Notifier {
         if (!r.optBoolean("ok")) return resultJson
         val data = r.optJSONArray("data") ?: return resultJson
         val arch = runCatching { JSONObject(prefs(c).getString("arquivo", "{}")) }.getOrDefault(JSONObject())
+        val seen = runCatching { JSONObject(prefs(c).getString("vistas", "{}")) }.getOrDefault(JSONObject())
+        val nowSeen = JSONObject()
         val ids = HashSet<String>()
         for (i in 0 until data.length()) {
             val t = data.optJSONObject(i) ?: continue
             val id = t.optString("id"); ids.add(id)
             if (ranAndOff(t)) arch.put(id, slimCopy(t)) else arch.remove(id)
+            if (t.optString("cron_expression").isEmpty() && t.optBoolean("enabled", true) && t.optString("run_once_at").let { it.isNotEmpty() && it != "null" })
+                nowSeen.put(id, slimCopy(t).put("enabled", true))
+        }
+        // tarefa única que estava agendada, já passou da hora e sumiu da lista: disparou e o claude.ai tirou
+        val now = System.currentTimeMillis()
+        for (id in seen.keys().asSequence().toList()) {
+            if (id in ids || arch.has(id)) continue
+            val t = seen.getJSONObject(id)
+            val at = runCatching { Instant.parse(t.optString("run_once_at")).toEpochMilli() }.getOrNull() ?: continue
+            if (at > now) continue
+            arch.put(id, t.put("enabled", false).put("last_fired_at", t.optString("run_once_at")))
         }
         for (id in arch.keys().asSequence().toList()) {
             if (id !in ids) data.put(JSONObject(arch.getJSONObject(id).toString()).put("_sumiu", true))
         }
-        prefs(c).edit().putString("arquivo", arch.toString()).apply()
+        prefs(c).edit().putString("arquivo", arch.toString()).putString("vistas", nowSeen.toString()).apply()
         r.toString()
     }.getOrDefault(resultJson)
 
     fun forget(c: Context, id: String) {
         val arch = runCatching { JSONObject(prefs(c).getString("arquivo", "{}")) }.getOrDefault(JSONObject())
         arch.remove(id)
-        prefs(c).edit().putString("arquivo", arch.toString()).apply()
+        val seen = runCatching { JSONObject(prefs(c).getString("vistas", "{}")) }.getOrDefault(JSONObject())
+        seen.remove(id)
+        prefs(c).edit().putString("arquivo", arch.toString()).putString("vistas", seen.toString()).apply()
     }
 
     private fun lastOf(t: JSONObject): String = t.optJSONObject("last_run")?.optString("fired_at").orEmpty()
