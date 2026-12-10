@@ -57,6 +57,17 @@ class MainActivity : Activity() {
         root.addView(ui, FrameLayout.LayoutParams(MATCH, MATCH))
         root.addView(auth, FrameLayout.LayoutParams(MATCH, MATCH))
         setContentView(root)
+        // Android 15+ desenha o app sob as barras do sistema: empurra o conteúdo para dentro delas.
+        root.setOnApplyWindowInsetsListener { v, ins ->
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                val b = ins.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout() or android.view.WindowInsets.Type.ime())
+                v.setPadding(b.left, b.top, b.right, b.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                v.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom)
+            }
+            android.view.WindowInsets.CONSUMED
+        }
 
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(auth, true)
