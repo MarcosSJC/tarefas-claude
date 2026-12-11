@@ -212,9 +212,17 @@ object Notifier {
     fun refreshNow(c: Context) {
         prefs(c).edit().putLong("refreshing", System.currentTimeMillis()).apply()
         val js = c.getSystemService(android.app.job.JobScheduler::class.java)
-        js.schedule(android.app.job.JobInfo.Builder(SyncJob.ID_NOW, android.content.ComponentName(c, SyncJob::class.java))
-            .setOverrideDeadline(0)
-            .build())
+        // job "expresso" (feito para ação do usuário): roda na hora; o de prazo 0 ficava "pronto" sem executar no Android 16
+        val jb = android.app.job.JobInfo.Builder(SyncJob.ID_NOW, android.content.ComponentName(c, SyncJob::class.java))
+        if (android.os.Build.VERSION.SDK_INT >= 31) jb.setExpedited(true) else jb.setOverrideDeadline(0)
+        js.schedule(jb.build())
+        // se o job não terminar, os widgets saem do "atualizando…" sozinhos depois de ~2 min
+        runCatching {
+            val pi = PendingIntent.getBroadcast(c, 14, Intent(c, TaskWidget::class.java).setAction(TaskWidget.ACTION_REDRAW),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            c.getSystemService(AlarmManager::class.java).set(AlarmManager.ELAPSED_REALTIME,
+                android.os.SystemClock.elapsedRealtime() + 125_000, pi)
+        }
         runCatching { TaskWidget.updateAll(c) }
         runCatching { UsageWidget.updateAll(c) }
     }

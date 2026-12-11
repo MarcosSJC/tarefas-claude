@@ -21,12 +21,17 @@ class TaskWidget : AppWidgetProvider() {
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = updateAll(c)
 
     override fun onReceive(c: Context, i: Intent) {
-        if (i.action == ACTION_REFRESH) Notifier.refreshNow(c) else super.onReceive(c, i)
+        when (i.action) {
+            ACTION_REFRESH -> Notifier.refreshNow(c)
+            ACTION_REDRAW -> { updateAll(c); runCatching { UsageWidget.updateAll(c) } }
+            else -> super.onReceive(c, i)
+        }
     }
 
     companion object {
         private val hm = DateTimeFormatter.ofPattern("HH:mm")
         const val ACTION_REFRESH = "br.marcos.tarefasclaude.WIDGET_REFRESH"
+        const val ACTION_REDRAW = "br.marcos.tarefasclaude.WIDGET_REDRAW"
 
         fun updateAll(c: Context) {
             val m = AppWidgetManager.getInstance(c)
