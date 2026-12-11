@@ -82,6 +82,11 @@ class TaskWidget : AppWidgetProvider() {
                     v.setTextColor(R.id.empty, mute)
                     v.setTextColor(R.id.refresh, if (dark) 0xFFF1ECE4.toInt() else 0xFF3D3833.toInt())
                 }
+                if (Notifier.isRefreshing(c)) {
+                    v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_add)
+                    v.setTextColor(R.id.refresh, 0xFFFFFFFF.toInt())
+                    v.setTextViewText(R.id.refresh, "…")
+                }
                 v.setScrollPosition(R.id.list, 0) // volta ao topo, onde ficam as que já rodaram
                 m.updateAppWidget(id, v)
             }

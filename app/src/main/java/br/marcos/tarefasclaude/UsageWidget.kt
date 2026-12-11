@@ -209,6 +209,15 @@ class UsageWidget : AppWidgetProvider() {
                 v.setOnClickPendingIntent(R.id.uroot, open)
                 v.setOnClickPendingIntent(R.id.uupd, refresh)
                 v.setOnClickPendingIntent(R.id.uhead, refresh)
+                v.setOnClickPendingIntent(R.id.uref, refresh)
+                if (Notifier.isRefreshing(c)) {
+                    v.setInt(R.id.uref, "setBackgroundResource", R.drawable.widget_add)
+                    v.setTextColor(R.id.uref, 0xFFFFFFFF.toInt())
+                    v.setTextViewText(R.id.uref, "…")
+                } else {
+                    v.setInt(R.id.uref, "setBackgroundResource", if (dark) R.drawable.widget_btn_d else R.drawable.widget_btn_l)
+                    v.setTextColor(R.id.uref, if (dark) 0xFFF1ECE4.toInt() else 0xFF3D3833.toInt())
+                }
                 v.setViewVisibility(R.id.uempty, if (limits.isEmpty()) View.VISIBLE else View.GONE)
                 v.setTextColor(R.id.uempty, muted)
                 for ((k, col) in COLS.withIndex()) {

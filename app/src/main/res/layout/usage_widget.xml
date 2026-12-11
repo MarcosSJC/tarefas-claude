@@ -17,9 +17,15 @@
                 android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
                 android:textColor="#E07A5F" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:visibility="gone" />
         </LinearLayout>
-        <TextView android:id="@+id/uupd" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="end|center_vertical" android:textColor="#6B7280" android:textSize="11sp"
-            android:maxLines="1" android:padding="4dp" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical" android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/uupd" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#6B7280" android:textSize="11sp" android:maxLines="1" android:padding="4dp" />
+            <TextView android:id="@+id/uref" android:layout_width="30dp" android:layout_height="30dp"
+                android:layout_marginStart="4dp" android:background="@drawable/widget_btn" android:gravity="center"
+                android:text="↻" android:textColor="@color/w_btn_ink" android:textSize="17sp" android:includeFontPadding="false"
+                android:contentDescription="Atualizar" />
+        </LinearLayout>
     </FrameLayout>
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"

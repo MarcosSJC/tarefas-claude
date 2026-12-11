@@ -211,6 +211,7 @@ object Notifier {
     /** Pede uma atualização já (botão do widget). */
     fun refreshNow(c: Context) {
         prefs(c).edit().putLong("refreshing", System.currentTimeMillis()).apply()
+        runCatching { android.widget.Toast.makeText(c, "Atualizando…", android.widget.Toast.LENGTH_SHORT).show() }
         val js = c.getSystemService(android.app.job.JobScheduler::class.java)
         // job "expresso" (feito para ação do usuário): roda na hora; o de prazo 0 ficava "pronto" sem executar no Android 16
         val jb = android.app.job.JobInfo.Builder(SyncJob.ID_NOW, android.content.ComponentName(c, SyncJob::class.java))
