@@ -89,6 +89,24 @@ async function fetchAll() {
   return { ok: true, fetchedAt: new Date().toISOString(), data: withArchive([...seen.values()]), usage, plan: '' };
 }
 
+// Criar tarefa: a rota /cowork/scheduled_tasks do site recusa o login do Claude Code, então a criação
+// vai por /v1/code/triggers, copiando a estrutura de uma tarefa existente (mesmo ambiente) e trocando texto e horário.
+async function createTask(nb, tok) {
+  const l = await upstream('GET', '/v1/code/triggers?limit=100&omit_system_prompts=true', null, tok);
+  if (l.status !== 200) return l;
+  const tpl = (JSON.parse(l.body).data || [])
+    .filter(t => !t.persist_session && t.job_config && t.job_config.ccr && t.job_config.ccr.environment_id)
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+  if (!tpl) return { status: 0, body: 'Não achei uma tarefa modelo na conta para copiar o ambiente.' };
+  const jc = JSON.parse(JSON.stringify(tpl.job_config)), evs = jc.ccr.events = jc.ccr.events || [];
+  let i = -1; evs.forEach((e, k) => { if (e.data && e.data.type === 'user') i = k; });
+  const data = Object.assign(i >= 0 ? evs[i].data : { type: 'user', parent_tool_use_id: null }, { message: { role: 'user', content: nb.prompt }, uuid: require('crypto').randomUUID() });
+  if (i >= 0) evs[i].data = data; else evs.push({ data });
+  const body = { name: nb.name, enabled: true, persist_session: false, notifications: nb.notifications, job_config: jc };
+  if (nb.run_once_at) { body.run_once_at = nb.run_once_at; body.cron_expression = ''; } else { body.cron_expression = nb.cron_expression; body.run_once_at = null; }
+  return upstream('POST', '/v1/code/triggers', JSON.stringify(body), tok);
+}
+
 const okHost = h => { h = String(h || '').toLowerCase().replace(/:\d+$/, ''); return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || EXTRA_HOSTS.includes(h); };
 const send = (res, code, obj, type) => { res.writeHead(code, { 'content-type': type || 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(typeof obj === 'string' ? obj : JSON.stringify(obj)); };
 const readBody = req => new Promise((ok, no) => { let b = ''; req.on('data', d => { b += d; if (b.length > 1e6) { no(new Error('grande')); req.destroy(); } }); req.on('end', () => ok(b)); });
@@ -142,6 +160,9 @@ http.createServer(async (req, res) => {
       if (u.pathname === '/rpc') {
         const { method, path: p, body } = JSON.parse(await readBody(req) || '{}');
         const m = String(method || '').toUpperCase();
+        if (p === '/cowork/scheduled_tasks' && m === 'POST') {
+          try { return send(res, 200, await createTask(JSON.parse(body || '{}'), token())); } catch (e) { return send(res, 200, { status: 0, body: e.message }); }
+        }
         if (!String(p || '').startsWith('/v1/code/triggers') || !['GET', 'POST', 'DELETE'].includes(m)) return send(res, 200, { status: 0, body: 'caminho recusado' });
         try { return send(res, 200, await upstream(m, p, body, token())); } catch (e) { return send(res, 200, { status: 0, body: e.message }); }
       }

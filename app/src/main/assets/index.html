@@ -524,7 +524,7 @@ function card(t){
   const la=lastAt(t),hm=x=>new Date(x).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   let time,small;
   if(off){if(la){const ld=new Date(la);time=hm(la);small='rodou '+pad(ld.getDate())+'/'+pad(ld.getMonth()+1)}else{time='—';small=t.enabled?'encerrada':'pausada'}}
-  else{time=d?hm(d):'—';small=isRec(t)?'repete':'única'}
+  else{time=d?hm(d):'—';small=''}
   const kind=isRec(t)?cronText(t.cron_expression):'Única';
   const n=(t.notifications&&t.notifications.channel)||{};
   const tags=[];
@@ -536,10 +536,11 @@ function card(t){
   if(n.push)tags.push('<span class="tag">push</span>');if(n.email)tags.push('<span class="tag">e-mail</span>');
   if(t.persistent_session_id)tags.push('<span class="tag">conversa</span>');
   if(t.bound_device)tags.push(`<span class="tag">${esc(t.bound_device.display_name||'PC')}</span>`);
+  if(isRec(t))tags.push('<span class="tag">repete</span>');
   if(alerts(t))tags.unshift('<span class="tag al">aviso</span>');
   const p=promptOf(t),lr=t.last_run;
   return`<div class="card${off?' off':''}${opened.has(t.id)?' open':''}${picked.has(t.id)?' picked':''}" data-id="${esc(t.id)}">
-  <button class="row" data-tog="${esc(t.id)}"><i class="ck"></i><div class="time">${esc(time)}<small>${esc(small)}</small></div><i class="dot${isRec(t)?'':' u'}"></i>
+  <button class="row" data-tog="${esc(t.id)}"><i class="ck"></i><div class="time">${esc(time)}<small>${esc(small)}</small></div><i class="dot${t.persistent_session_id?' u':''}"></i>
   <div class="body"><div class="name">${esc(t.name||'(sem nome)')}</div><div class="meta"><span>${esc(kind)}</span>${tags.join('')}</div>${lastLine(t)}</div></button>
   <div class="det"><dl>
    <dt>Próxima</dt><dd>${esc(off?'—':fmtFull(t.next_run_at))}</dd>
