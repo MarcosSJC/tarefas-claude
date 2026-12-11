@@ -143,7 +143,7 @@ http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && u.pathname === '/') {
       let h = fs.readFileSync(INDEX, 'utf8');
-      const css = '<style>@media(min-width:900px){header>*{max-width:728px;margin-left:auto;margin-right:auto}.bnav{left:50%;right:auto;width:520px;transform:translateX(-50%)}}</style>';
+      const css = '<style>@media(min-width:900px){header>*{max-width:728px;margin-left:auto;margin-right:auto}.uso{max-width:728px;margin-left:auto;margin-right:auto}.chips{max-width:760px;margin-left:auto;margin-right:auto;box-sizing:border-box}header .top{position:relative;justify-content:center}header .ttl{text-align:center}header .top .ib{position:absolute;top:0}header .top #ref{right:0}header .top #srchB{right:50px}header .sub{text-align:center}.uso{justify-content:center}.chips{justify-content:center}.bnav{left:50%;right:auto;width:520px;transform:translateX(-50%)}}@media(min-width:1100px){html{zoom:1.5}body{min-height:calc(100vh / 1.5)}}</style>';
       h = h.replace('</head>', css + '</head>').replace('<script>', '<script src="/shim.js"></script> <script>');
       return send(res, 200, h, 'text/html; charset=utf-8');
     }
