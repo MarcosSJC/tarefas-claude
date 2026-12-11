@@ -99,6 +99,7 @@ async function createTask(nb, tok) {
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
   if (!tpl) return { status: 0, body: 'Não achei uma tarefa modelo na conta para copiar o ambiente.' };
   const jc = JSON.parse(JSON.stringify(tpl.job_config)), evs = jc.ccr.events = jc.ccr.events || [];
+  jc.ccr.title = nb.name; // o título (assunto do e-mail) vem da tarefa modelo se não for trocado
   let i = -1; evs.forEach((e, k) => { if (e.data && e.data.type === 'user') i = k; });
   const data = Object.assign(i >= 0 ? evs[i].data : { type: 'user', parent_tool_use_id: null }, { message: { role: 'user', content: nb.prompt }, uuid: require('crypto').randomUUID() });
   if (i >= 0) evs[i].data = data; else evs.push({ data });
