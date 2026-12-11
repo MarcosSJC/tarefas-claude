@@ -8,3 +8,11 @@ widget-uso.png
 opcoes-layout.png
 novo-visual.png
 novo-icone.png
+
+web/state.json
+web/srv.log
+
+web/auth.json
+web/senha.txt
+web/host.txt
+web/ts-login.log
