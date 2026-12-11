@@ -187,7 +187,7 @@ class UsageWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
             val upd = when {
-                Notifier.isRefreshing(c) -> "atualizando…"
+                Notifier.isRefreshing(c) -> "" // o botão laranja já mostra; o texto longo sobrepunha a etiqueta do plano
                 at == 0L -> "toque para atualizar"
                 else -> {
                     val ago = System.currentTimeMillis() - at
@@ -215,6 +215,7 @@ class UsageWidget : AppWidgetProvider() {
                     v.setTextColor(R.id.uref, 0xFFFFFFFF.toInt())
                     v.setTextViewText(R.id.uref, "…")
                 } else {
+                    v.setTextViewText(R.id.uref, "↻")
                     v.setInt(R.id.uref, "setBackgroundResource", if (dark) R.drawable.widget_btn_d else R.drawable.widget_btn_l)
                     v.setTextColor(R.id.uref, if (dark) 0xFFF1ECE4.toInt() else 0xFF3D3833.toInt())
                 }

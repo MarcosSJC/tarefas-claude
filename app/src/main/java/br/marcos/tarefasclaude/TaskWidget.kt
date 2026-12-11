@@ -82,10 +82,18 @@ class TaskWidget : AppWidgetProvider() {
                     v.setTextColor(R.id.empty, mute)
                     v.setTextColor(R.id.refresh, if (dark) 0xFFF1ECE4.toInt() else 0xFF3D3833.toInt())
                 }
+                // o launcher reaproveita a tela anterior e aplica só o que é enviado: o estado do botão
+                // precisa ser enviado SEMPRE, nos dois sentidos, senão ele fica preso em "…"
                 if (Notifier.isRefreshing(c)) {
                     v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_add)
                     v.setTextColor(R.id.refresh, 0xFFFFFFFF.toInt())
                     v.setTextViewText(R.id.refresh, "…")
+                } else {
+                    v.setTextViewText(R.id.refresh, "↻")
+                    if (Theme.forced(c) == null) {
+                        v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn)
+                        v.setTextColor(R.id.refresh, c.getColor(R.color.w_btn_ink))
+                    }
                 }
                 v.setScrollPosition(R.id.list, 0) // volta ao topo, onde ficam as que já rodaram
                 m.updateAppWidget(id, v)
