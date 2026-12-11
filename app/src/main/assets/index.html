@@ -133,10 +133,10 @@ main{padding:0 16px 40px}
 h2{color:var(--brand2);font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin:20px 4px 10px}
 h2 span:last-child{color:var(--mute);letter-spacing:0}
 .tl{position:relative}
-.tl::before{content:"";position:absolute;left:55px;top:8px;bottom:14px;width:2px;border-radius:2px;background:var(--line)}
+.tl::before{content:"";position:absolute;left:77px;top:8px;bottom:14px;width:2px;border-radius:2px;background:var(--line)}
 .card{background:none;border:0;border-radius:0;margin-bottom:10px;overflow:visible}
-.row{grid-template-columns:44px 12px minmax(0,1fr);gap:0 10px;padding:0;align-items:start}
-body.sel .row{grid-template-columns:24px 44px 12px minmax(0,1fr)}
+.row{grid-template-columns:66px 12px minmax(0,1fr);gap:0 10px;padding:0;align-items:start}
+body.sel .row{grid-template-columns:24px 66px 12px minmax(0,1fr)}
 .ck{margin-top:12px}
 .time{font-size:14.5px;font-weight:700;text-align:right;padding-top:11px}
 .time small{font-size:10.5px;font-weight:500}
@@ -149,6 +149,8 @@ body.sel .row{grid-template-columns:24px 44px 12px minmax(0,1fr)}
 body.sel .det{display:none}
 .card.picked{box-shadow:none}.card.picked .body{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
 .tag{background:var(--soft)}
+.time .tags{display:flex;flex-direction:column;align-items:flex-end;gap:3px;margin-top:6px;font-weight:500;line-height:1.2}
+.time .tag{font-size:10px;padding:1px 6px;border-radius:8px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .prompt{background:light-dark(#f6f1ea,rgba(0,0,0,.25))}
 .copy{background:var(--card);border-color:var(--line)}
 .fab{display:none}
@@ -540,8 +542,8 @@ function card(t){
   if(alerts(t))tags.unshift('<span class="tag al">aviso</span>');
   const p=promptOf(t),lr=t.last_run;
   return`<div class="card${off?' off':''}${opened.has(t.id)?' open':''}${picked.has(t.id)?' picked':''}" data-id="${esc(t.id)}">
-  <button class="row" data-tog="${esc(t.id)}"><i class="ck"></i><div class="time">${esc(time)}<small>${esc(small)}</small></div><i class="dot${t.persistent_session_id?' u':''}"></i>
-  <div class="body"><div class="name">${esc(t.name||'(sem nome)')}</div><div class="meta"><span>${esc(kind)}</span>${tags.join('')}</div>${lastLine(t)}</div></button>
+  <button class="row" data-tog="${esc(t.id)}"><i class="ck"></i><div class="time">${esc(time)}${small?`<small>${esc(small)}</small>`:''}${tags.length?`<div class="tags">${tags.join('')}</div>`:''}</div><i class="dot${t.persistent_session_id?' u':''}"></i>
+  <div class="body"><div class="name">${esc(t.name||'(sem nome)')}</div><div class="meta"><span>${esc(kind)}</span></div>${lastLine(t)}</div></button>
   <div class="det"><dl>
    <dt>Próxima</dt><dd>${esc(off?'—':fmtFull(t.next_run_at))}</dd>
    ${t.cron_expression?`<dt>Cron</dt><dd>${esc(t.cron_expression)}</dd>`:''}
