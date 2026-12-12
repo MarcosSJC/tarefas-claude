@@ -60,7 +60,7 @@ object Usage {
                 val kind = l.optString("kind")
                 val model = l.optJSONObject("scope")?.optJSONObject("model")?.optString("display_name")?.takeIf { it.isNotBlank() && it != "null" }
                 val label = when {
-                    kind == "session" -> "Sessão de 5 horas"
+                    kind == "session" -> "5 horas"
                     kind == "weekly_all" -> "Semanal"
                     model != null -> "Semanal · $model"
                     l.optString("group") == "weekly" -> "Semanal"
@@ -81,7 +81,7 @@ object Usage {
                     ?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant() }.getOrNull() }
                 out += Limit(label, o.optDouble("utilization", 0.0), "normal", reset, win)
             }
-            add("five_hour", "Sessão de 5 horas", 5 * 3600L)
+            add("five_hour", "5 horas", 5 * 3600L)
             add("seven_day", "Semanal", 7 * 86400L)
             add("seven_day_opus", "Semanal · Opus", 7 * 86400L)
             add("seven_day_sonnet", "Semanal · Sonnet", 7 * 86400L)
@@ -98,6 +98,12 @@ object Usage {
         return "${h / 24} d ${h % 24} h"
     }
 
+    /** Tempo até o reinício: abaixo de 24 h vira "04:46" (hh:mm); acima, "3 d 12 h". */
+    private fun countdown(ms: Long): String {
+        val m = maxOf(0L, (ms / 60000.0).roundToInt().toLong())
+        return if (m < 24 * 60) "%02d:%02d".format(m / 60, m % 60) else dur(ms)
+    }
+
     private val hm = DateTimeFormatter.ofPattern("HH:mm")
     private val wd = DateTimeFormatter.ofPattern("EEE", Locale.forLanguageTag("pt-BR"))
 
@@ -106,7 +112,7 @@ object Usage {
         val zone = ZoneId.systemDefault()
         val z = at.atZone(zone)
         val day = if (z.toLocalDate() == LocalDate.now(zone)) z.format(hm) else z.format(wd) + " " + z.format(hm)
-        return day + (if (narrow) "\n" else " · ") + "em ${dur(at.toEpochMilli() - System.currentTimeMillis())}"
+        return day + (if (narrow) "\n" else " · ") + countdown(at.toEpochMilli() - System.currentTimeMillis())
     }
 
     enum class Pace { CALM, ON, FAST, OVER }
@@ -227,7 +233,7 @@ class UsageWidget : AppWidgetProvider() {
                     if (l == null) continue
                     val p = Usage.pace(l)
                     v.setImageViewBitmap(col[1], ring(l, p, dark))
-                    v.setTextViewText(col[2], if (narrow) l.label.replace("Sessão de 5 horas", "Sessão de 5 h").replace("Semanal · ", "Sem. · ") else l.label)
+                    v.setTextViewText(col[2], if (narrow) l.label.replace("Semanal · ", "Sem. · ") else l.label)
                     val sz = if (narrow) 11f else 12f
                     v.setTextViewTextSize(col[2], android.util.TypedValue.COMPLEX_UNIT_SP, if (narrow) 13f else 14f)
                     v.setTextViewTextSize(col[3], android.util.TypedValue.COMPLEX_UNIT_SP, sz)
