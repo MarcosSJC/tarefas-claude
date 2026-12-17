@@ -45,15 +45,15 @@
   };
 })();
 
-// Botão direito num card (só na web): menu com "Excluir", confirmação em dois passos.
+// Botão direito num card (só na web): menu com "Excluir", que entra no modo de seleção da própria tela
+// (caixinhas, "Todas" e confirmação), já com o card clicado marcado.
 (() => {
   const st = document.createElement('style');
   st.textContent = '.ctx{position:fixed;z-index:60;min-width:180px;padding:6px;border-radius:14px;background:var(--solid,#1d2223);color:var(--ink,#eee);border:1px solid var(--line,#444);box-shadow:0 12px 32px rgba(0,0,0,.45);font:14px system-ui,sans-serif}'
     + '.ctx small{display:block;padding:6px 12px 4px;color:var(--mute,#999);font-size:12px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
     + '.ctx button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:9px;background:none;color:var(--bad,#ef4444);font:inherit;font-weight:600;cursor:pointer}'
-    + '.ctx button:hover{background:var(--soft,rgba(255,255,255,.08))}.ctx button:disabled{opacity:.6;cursor:default}';
+    + '.ctx button:hover{background:var(--soft,rgba(255,255,255,.08))}';
   document.head.appendChild(st);
-  const post = (p, o) => fetch(p, { method: 'POST', headers: { 'x-tc': '1', 'content-type': 'application/json' }, body: JSON.stringify(o || {}) }).then(r => r.json());
   let menu = null;
   const close = () => { if (menu) { menu.remove(); menu = null; } };
   document.addEventListener('contextmenu', e => {
@@ -61,23 +61,12 @@
     const card = e.target.closest && e.target.closest('.card[data-id]');
     if (!card) { close(); return; }
     e.preventDefault(); close();
+    if (document.body.classList.contains('sel')) return; // já está selecionando
     const id = card.dataset.id, nome = (card.querySelector('.name') || {}).textContent || 'tarefa';
     menu = document.createElement('div'); menu.className = 'ctx';
     menu.innerHTML = '<small></small><button type="button">Excluir</button>';
     menu.querySelector('small').textContent = nome;
-    const b = menu.querySelector('button'); let armed = false;
-    b.onclick = async () => {
-      if (!armed) { armed = true; b.textContent = 'Confirmar exclusão'; setTimeout(() => { if (menu && armed && !b.disabled) { armed = false; b.textContent = 'Excluir'; } }, 5000); return; }
-      b.disabled = true; b.textContent = 'Excluindo…';
-      let ok = false;
-      try {
-        const r = await post('/rpc', { method: 'DELETE', path: '/v1/code/triggers/' + encodeURIComponent(id) });
-        ok = (r.status >= 200 && r.status < 300) || r.status === 404;
-        if (!ok) alert('Não consegui excluir: ' + (r.body || r.status));
-      } catch (err) { alert('Sem conexão com o servidor local.'); }
-      close();
-      if (ok) { App.forget(id); App.refresh(); }
-    };
+    menu.querySelector('button').onclick = ev => { ev.stopPropagation(); close(); enterSel(id); };
     document.body.appendChild(menu);
     // posiciona no ponteiro, compensando o zoom da página (a escala entre o CSS e o retângulo na tela)
     menu.style.left = '100px'; menu.style.top = '100px';
@@ -91,6 +80,32 @@
     menu.style.left = Math.max(0, L) + 'px'; menu.style.top = Math.max(0, T) + 'px';
   });
   document.addEventListener('click', e => { if (menu && !menu.contains(e.target)) close(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (menu) close(); else if (document.body.classList.contains('sel')) exitSel();
+  });
   window.addEventListener('scroll', close, true); window.addEventListener('resize', close);
+})();
+
+// Segurar o botão esquerdo num card (mouse) também entra no modo de seleção, como o "segurar" no toque.
+(() => {
+  let timer = null, start = null, held = false;
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  document.addEventListener('pointerdown', e => {
+    held = false; cancel();
+    if (e.pointerType !== 'mouse' || e.button !== 0 || document.body.classList.contains('sel')) return;
+    const row = e.target.closest && e.target.closest('.card[data-id] .row');
+    if (!row) return;
+    start = [e.clientX, e.clientY];
+    timer = setTimeout(() => { held = true; getSelection().removeAllRanges(); enterSel(row.closest('.card').dataset.id); }, 500);
+  });
+  document.addEventListener('pointermove', e => { if (timer && Math.abs(e.clientX - start[0]) + Math.abs(e.clientY - start[1]) > 8) cancel(); });
+  document.addEventListener('pointerup', cancel);
+  // o clique que vem ao soltar não pode desmarcar o card recém-marcado
+  window.addEventListener('click', e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  // a lista é redesenhada a cada atualização: mantém as caixinhas marcadas
+  window.addEventListener('load', () => {
+    const draw = window.render;
+    window.render = function (...a) { const r = draw.apply(this, a); if (document.body.classList.contains('sel')) updSel(); return r; };
+  });
 })();
